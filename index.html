@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relación de Columnas - Aparato Reproductor Masculino</title>
+
+<style>
+body{
+    font-family:Arial, Helvetica, sans-serif;
+    background:linear-gradient(135deg,#0b3c5d,#328cc1,#5da2d5);
+    margin:0;
+    color:white;
+    text-align:center;
+}
+
+header{
+    background:#062743;
+    padding:20px;
+    box-shadow:0 4px 10px rgba(0,0,0,.4);
+}
+
+h1{
+    margin:0;
+    font-size:35px;
+}
+
+.contenedor{
+    display:flex;
+    justify-content:center;
+    flex-wrap:wrap;
+    gap:30px;
+    margin-top:20px;
+}
+
+.columna{
+    background:rgba(255,255,255,0.12);
+    padding:20px;
+    border-radius:20px;
+    width:420px;
+    min-height:500px;
+    box-shadow:0 0 15px rgba(0,0,0,.4);
+}
+
+.tarjeta{
+    background:white;
+    color:#062743;
+    margin:10px;
+    padding:12px;
+    border-radius:12px;
+    cursor:pointer;
+    transition:0.3s;
+    font-weight:bold;
+}
+
+.tarjeta:hover{
+    transform:scale(1.03);
+}
+
+.seleccionada{
+    background:#ffd166;
+}
+
+.correcta{
+    background:#8be28b;
+    pointer-events:none;
+}
+
+.incorrecta{
+    background:#ff9e9e;
+}
+
+#panel{
+    margin-top:20px;
+    font-size:22px;
+}
+
+#mensaje{
+    font-size:25px;
+    color:#ffe66d;
+    margin:20px;
+    min-height:40px;
+}
+
+canvas{
+    background:white;
+    border-radius:15px;
+    margin-top:20px;
+}
+
+#final{
+    font-size:28px;
+    margin-top:25px;
+    color:#ffd166;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>🧬 Relación de Columnas</h1>
+<h2>Aparato Reproductor Masculino</h2>
+</header>
+
+<div id="panel">
+Puntos: <span id="puntos">0</span> |
+Errores: <span id="errores">0</span>/15
+</div>
+
+<canvas id="canvas" width="250" height="300"></canvas>
+
+<div id="mensaje"></div>
+
+<div class="contenedor">
+
+<div class="columna">
+<h2>Conceptos</h2>
+<div id="izquierda"></div>
+</div>
+
+<div class="columna">
+<h2>Definiciones</h2>
+<div id="derecha"></div>
+</div>
+
+</div>
+
+<div id="final"></div>
+
+<script>
+
+const conceptos = [
+{nombre:"PENE",def:"Órgano copulador masculino."},
+{nombre:"TESTÍCULOS",def:"Producen espermatozoides y testosterona."},
+{nombre:"ESCROTO",def:"Bolsa que protege los testículos."},
+{nombre:"URETRA",def:"Conducto por donde sale la orina y el semen."},
+{nombre:"PRÓSTATA",def:"Glándula que produce parte del líquido seminal."},
+{nombre:"GLANDE",def:"Extremo del pene muy sensible."},
+{nombre:"EPIDÍDIMO",def:"Lugar donde maduran los espermatozoides."},
+{nombre:"VESÍCULAS SEMINALES",def:"Producen líquido nutritivo para los espermatozoides."},
+{nombre:"SEMEN",def:"Líquido expulsado durante la eyaculación."},
+{nombre:"ESPERMATOZOIDE",def:"Célula reproductora masculina."}
+];
+
+const frases = [
+"¡Excelente trabajo! 🎉",
+"¡Muy bien! Sigue así 👏",
+"¡Eres un experto! 🌟",
+"¡Gran acierto! 🚀",
+"¡Fantástico! 🏆",
+"¡Sigue aprendiendo! 💡",
+"¡Increíble! 😃"
+];
+
+let puntos=0;
+let errores=0;
+let seleccionConcepto=null;
+let seleccionDefinicion=null;
+let aciertos=0;
+let juegoFinalizado=false;
+
+const izquierda=document.getElementById("izquierda");
+const derecha=document.getElementById("derecha");
+const mensaje=document.getElementById("mensaje");
+
+function mezclar(array){
+    return [...array].sort(()=>Math.random()-0.5);
+}
+
+const defsMezcladas = mezclar(conceptos);
+
+conceptos.forEach(item=>{
+    const div=document.createElement("div");
+    div.className="tarjeta";
+    div.innerText=item.nombre;
+    div.dataset.nombre=item.nombre;
+
+    div.onclick=()=>{
+        if(juegoFinalizado) return;
+        document.querySelectorAll("#izquierda .tarjeta")
+        .forEach(x=>x.classList.remove("seleccionada"));
+
+        div.classList.add("seleccionada");
+        seleccionConcepto=div;
+        verificar();
+    };
+
+    izquierda.appendChild(div);
+});
+
+defsMezcladas.forEach(item=>{
+    const div=document.createElement("div");
+    div.className="tarjeta";
+    div.innerText=item.def;
+    div.dataset.nombre=item.nombre;
+
+    div.onclick=()=>{
+        if(juegoFinalizado) return;
+        document.querySelectorAll("#derecha .tarjeta")
+        .forEach(x=>x.classList.remove("seleccionada"));
+
+        div.classList.add("seleccionada");
+        seleccionDefinicion=div;
+        verificar();
+    };
+
+    derecha.appendChild(div);
+});
+
+function verificar(){
+
+    if(!seleccionConcepto || !seleccionDefinicion) return;
+
+    if(seleccionConcepto.dataset.nombre==
+       seleccionDefinicion.dataset.nombre){
+
+        seleccionConcepto.classList.add("correcta");
+        seleccionDefinicion.classList.add("correcta");
+
+        puntos +=10;
+        aciertos++;
+
+        document.getElementById("puntos").innerText=puntos;
+
+        mensaje.innerHTML=
+        frases[Math.floor(Math.random()*frases.length)];
+
+        seleccionConcepto=null;
+        seleccionDefinicion=null;
+
+        if(aciertos===10){
+            finalizar();
+        }
+
+    }else{
+
+        errores++;
+        document.getElementById("errores").innerText=errores;
+
+        dibujarAhorcado(errores);
+
+        seleccionConcepto.classList.remove("seleccionada");
+        seleccionDefinicion.classList.remove("seleccionada");
+
+        mensaje.innerHTML=
+        "❌ Intenta nuevamente.";
+
+        seleccionConcepto=null;
+        seleccionDefinicion=null;
+
+        if(errores>=15){
+            finalizar();
+        }
+    }
+}
+
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
+
+function base(){
+    ctx.lineWidth=4;
+
+    ctx.beginPath();
+    ctx.moveTo(20,280);
+    ctx.lineTo(180,280);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(60,280);
+    ctx.lineTo(60,30);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(60,30);
+    ctx.lineTo(160,30);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(160,30);
+    ctx.lineTo(160,60);
+    ctx.stroke();
+}
+
+base();
+
+function dibujarAhorcado(e){
+
+    const paso=e;
+
+    if(paso==1){
+        ctx.beginPath();
+        ctx.arc(160,85,25,0,Math.PI*2);
+        ctx.stroke();
+    }
+    if(paso==2){
+        ctx.beginPath();
+        ctx.moveTo(160,110);
+        ctx.lineTo(160,180);
+        ctx.stroke();
+    }
+    if(paso==3){
+        ctx.beginPath();
+        ctx.moveTo(160,130);
+        ctx.lineTo(130,160);
+        ctx.stroke();
+    }
+    if(paso==4){
+        ctx.beginPath();
+        ctx.moveTo(160,130);
+        ctx.lineTo(190,160);
+        ctx.stroke();
+    }
+    if(paso==5){
+        ctx.beginPath();
+        ctx.moveTo(160,180);
+        ctx.lineTo(130,220);
+        ctx.stroke();
+    }
+    if(paso==6){
+        ctx.beginPath();
+        ctx.moveTo(160,180);
+        ctx.lineTo(190,220);
+        ctx.stroke();
+    }
+
+    if(paso>=7){
+        ctx.font="18px Arial";
+        ctx.fillStyle="red";
+        ctx.fillText("Errores: "+paso,20,20);
+    }
+}
+
+function finalizar(){
+
+    juegoFinalizado=true;
+
+    document.querySelectorAll(".tarjeta")
+    .forEach(x=>x.style.pointerEvents="none");
+
+    let texto="";
+
+    if(aciertos===10){
+        texto="🏆 ¡Felicidades! Has completado el juego.<br>";
+    }else{
+        texto="💀 Se terminaron las 15 oportunidades.<br>";
+    }
+
+    texto +=
+    "<br>Puntos obtenidos: <b>"+puntos+
+    "</b><br>Errores cometidos: <b>"+errores+
+    "</b>";
+
+    document.getElementById("final").innerHTML=texto;
+}
+
+</script>
+
+</body>
+</html>
